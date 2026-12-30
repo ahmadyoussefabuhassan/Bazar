@@ -23,8 +23,15 @@ namespace Bazar.Api
         {
             var builder = WebApplication.CreateBuilder(args);
 
-            // 1. Database
+            // Validate required secrets and database configuration before starting the application.
             var connStr = builder.Configuration.GetConnectionString("DefaultConnection");
+            var jwtKey = builder.Configuration["JWT:Key"];
+            if (string.IsNullOrWhiteSpace(connStr))
+                throw new InvalidOperationException("Configure ConnectionStrings:DefaultConnection using user-secrets or environment variables.");
+            if (string.IsNullOrWhiteSpace(jwtKey) || Encoding.UTF8.GetByteCount(jwtKey) < 32)
+                throw new InvalidOperationException("Configure JWT:Key with at least 32 UTF-8 bytes using user-secrets or environment variables.");
+
+            // 1. Database
             builder.Services.AddDbContext<ApplicationDbContext>(options =>
                 options.UseSqlServer(connStr));
 
@@ -44,7 +51,6 @@ namespace Bazar.Api
             })
             .AddJwtBearer(o =>
             {
-                o.RequireHttpsMetadata = false;
                 o.SaveToken = false;
                 o.TokenValidationParameters = new TokenValidationParameters
                 {
@@ -54,7 +60,7 @@ namespace Bazar.Api
                     ValidateLifetime = true,
                     ValidIssuer = builder.Configuration["JWT:Issuer"],
                     ValidAudience = builder.Configuration["JWT:Audience"],
-                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(builder.Configuration["JWT:Key"]!)),
+                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
                     ClockSkew = TimeSpan.Zero
                 };
             });

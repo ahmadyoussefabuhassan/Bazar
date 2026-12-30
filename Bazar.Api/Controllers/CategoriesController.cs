@@ -26,6 +26,7 @@ namespace Bazar.Api.Controllers
 
         // POST: api/Category (للأدمن فقط)
         [HttpPost]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Create([FromBody] CreateCategoryDto dto)
         {
             if (!ModelState.IsValid)
