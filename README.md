@@ -1,69 +1,81 @@
-# BazarMaster API
+# Bazar — Marketplace REST API
 
-![.NET 8](https://img.shields.io/badge/.NET-8.0-512BD4?logo=dotnet)
-![SQL Server](https://img.shields.io/badge/Database-SQL%20Server-CC2927?logo=microsoftsqlserver)
-![API](https://img.shields.io/badge/Backend-REST%20API-0EA5E9)
+Bazar is a C# marketplace backend built with ASP.NET Core Web API on **.NET 8**. The repository is split into API, Application, Domain, and Infrastructure projects. It provides account registration and login, product and category management, seller profiles, and a chat endpoint.
 
-BazarMaster is a Customer-to-Customer (C2C) marketplace backend built with ASP.NET Core Web API and .NET 8. It supports product listings, browsing, filtering, image uploads, and an assistant for common marketplace questions.
+## What this project does
+- Registers users and authenticates them with ASP.NET Core Identity and JWT.
+- Exposes product browsing, product details, product creation and deletion.
+- Supports product search and category and price filters.
+- Allows authenticated users to read and update their own profile; seller profiles can be viewed by ID.
+- Exposes category listing and creation.
+- Exposes a chat endpoint that forwards a message to the configured AI service.
 
-## Features
-- User registration and login using ASP.NET Core Identity and JWT.
-- Product CRUD operations and multiple product image uploads.
-- Dynamic product categories.
-- Search and filtering by product name, category, price range, and location.
-- Chat assistant powered by a custom AI service (Gemini / rule-based logic, as described by the project).
-- Swagger / OpenAPI documentation.
+## Architecture
+- **Bazar.Api** — HTTP controllers, authentication configuration, Swagger, dependency injection and application startup.
+- **Bazar.Application** — DTOs, service interfaces, mapping and application services.
+- **Bazar.Domain** — entities, enums, JWT settings and repository contracts.
+- **Bazar.Infrastracture** — EF Core DbContext, SQL Server persistence, migrations and repository implementations.
 
-## Tech Stack
-| Area | Technology |
-|---|---|
-| Framework | ASP.NET Core Web API, .NET 8 |
-| Language | C# |
-| Database | SQL Server |
-| Data access | Entity Framework Core (Code First) |
-| Mapping | AutoMapper |
-| Authentication | ASP.NET Core Identity, JWT Bearer |
-| API documentation | Swagger / OpenAPI |
+## Technology
+- C#, .NET 8, ASP.NET Core Web API
+- Entity Framework Core 8, SQL Server
+- ASP.NET Core Identity, JWT Bearer
+- AutoMapper, Swagger / OpenAPI
 
-## Data Model Overview
-The documented core entities are:
-- **User:** identity and seller profile information.
-- **Product:** name, price, description, condition, location, and seller relationship.
-- **Category:** groups products for browsing.
-- **Image:** stores image metadata and its related product.
+## API routes verified in controllers
+| Method | Route | Notes |
+|---|---|---|
+| POST | /api/Auth/register | Register |
+| POST | /api/Auth/login | Login |
+| GET | /api/Product | Browse; query parameters: search, category, minPrice, maxPrice |
+| GET | /api/Product/{id} | Product details |
+| POST | /api/Product | Authenticated product creation; multipart form |
+| DELETE | /api/Product/{id} | Authenticated product deletion |
+| GET | /api/Category | List categories |
+| POST | /api/Category | Create category |
+| GET | /api/User/profile | Authenticated current-user profile |
+| PUT | /api/User/profile | Authenticated profile update; multipart form |
+| GET | /api/User/{id} | Seller profile |
+| POST | /api/Chat/send | Send JSON with a Message property |
 
-## Getting Started
-### Prerequisites
+Note: the category controller's source does not currently enforce the Admin authorization attribute despite a comment saying admin-only. Verify and fix authorization in code before treating category creation as admin-restricted.
+
+## Run locally
+### Requirements
 - .NET 8 SDK
-- SQL Server (LocalDB or SQL Server Express)
-- Visual Studio 2022 or VS Code
+- SQL Server or SQL Server Express / LocalDB
+- Visual Studio 2022 or a compatible .NET CLI environment
 
-### Setup
-1. Clone the repository:
+### Steps
+1. Clone and enter the repository:
    ```bash
    git clone https://github.com/ahmadyoussefabuhassan/Bazar.git
    cd Bazar
    ```
-2. Configure the local SQL Server connection string in your local `appsettings.json`. Do not commit database passwords or production credentials.
-3. In Visual Studio Package Manager Console, apply migrations:
-   ```powershell
-   Update-Database
-   ```
-4. Run the API:
+2. Configure ConnectionStrings:DefaultConnection, JWT:Key, JWT:Issuer, JWT:Audience and Gemini:ApiKey using .NET user-secrets or environment variables. Do not use a committed key or real credentials in appsettings.json.
+3. Restore and build:
    ```bash
-   dotnet run
+   dotnet restore Bazar.sln
+   dotnet build Bazar.sln
    ```
-5. Open the Swagger URL printed by the application (typically under `/swagger`).
+4. Apply the database migration:
+   ```bash
+   dotnet ef database update --project Bazar.Infrastracture --startup-project Bazar.Api
+   ```
+5. Start the API:
+   ```bash
+   dotnet run --project Bazar.Api
+   ```
+6. Open the Swagger UI at the /swagger path on the local URL printed by ASP.NET Core.
 
-## API Endpoint Snapshot
-| Method | Endpoint | Purpose | Authentication |
-|---|---|---|---|
-| POST | `/api/Auth/register` | Register a user | No |
-| POST | `/api/Auth/login` | Log in and receive a JWT | No |
-| GET | `/api/Product` | Browse products and filters | No |
-| POST | `/api/Product` | Create a product with images | Yes |
-| POST | `/api/Chat/send` | Send a message to the assistant | No |
-| GET | `/api/User/profile` | Read the current user's profile | Yes |
+## Configuration
+The AI service reads Gemini:ApiKey. Database and JWT settings are read from ASP.NET Core configuration. Supply these values privately via user-secrets or environment variables. Never commit production credentials.
+
+## Current limitations to review
+- Category creation currently lacks an [Authorize(Roles = "Admin")] attribute in the controller, despite the source comment.
+- The API currently disables HTTPS metadata requirement for JWT validation; review this before production.
+- Configure and validate all required settings before running.
 
 ---
-Maintained by Ahmad Youssef Abu Hassan.
+
+Maintainer: Ahmad Youssef Abu Hassan.
