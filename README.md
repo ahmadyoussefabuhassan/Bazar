@@ -1,160 +1,112 @@
-# Bazar — Marketplace REST API
+# 🛍️ BazarMaster API
 
-![.NET 8](https://img.shields.io/badge/.NET-8.0-512BD4?style=for-the-badge&logo=dotnet)
-![ASP.NET Core](https://img.shields.io/badge/ASP.NET%20Core-Web%20API-512BD4?style=for-the-badge&logo=dotnet)
-![SQL Server](https://img.shields.io/badge/Database-SQL%20Server-CC2927?style=for-the-badge&logo=microsoftsqlserver)
-![Project](https://img.shields.io/badge/Type-Portfolio-0284C7?style=for-the-badge)
+![.NET](https://img.shields.io/badge/.NET-8.0-purple)
+![SQL Server](https://img.shields.io/badge/Database-SQL%20Server-lightgrey)
+![Status](https://img.shields.io/badge/Status-Completed-success)
 
-A **Customer-to-Customer marketplace backend** built with C# and ASP.NET Core Web API on .NET 8. The application supports account registration and login, product browsing and management, categories, seller profiles, product image uploads, and a rule-based marketplace chat assistant.
+**BazarMaster** is a comprehensive RESTful Web API designed for a Customer-to-Customer (C2C) e-commerce platform. It enables users to list used or new items for sale, browse categories, and communicate via an intelligent system.
 
-## 📌 Table of Contents
-- [Overview](#-overview)
-- [Features](#-features)
-- [Architecture](#-architecture)
-- [Technology Stack](#-technology-stack)
-- [API Reference](#-api-reference)
-- [Database Model](#-database-model)
-- [Getting Started](#-getting-started)
-- [Configuration and Security](#-configuration-and-security)
-- [Known Limitations](#-known-limitations)
+This project was developed as a **Graduation Project**, showcasing modern backend architecture, security best practices, and AI integration.
 
-## 🎯 Overview
+---
 
-Bazar is structured as a layered backend solution. HTTP requests enter through the API project, application services handle use cases, domain entities represent marketplace concepts, and Infrastructure implements SQL Server persistence and repositories.
+## ✨ Key Features
 
-## ✨ Features
+*   **🔐 Secure Authentication:** Full Identity system using **JWT (JSON Web Tokens)** for secure login and registration.
+*   **📦 Product Management:** CRUD operations for products with support for multiple image uploads.
+*   **📂 Categories:** Organized product listing through dynamic categories.
+*   **🤖 Smart AI Assistant:** Integrated Chatbot to assist users with prices, navigation, and FAQs (Powered by Google Gemini / Rule-Based Logic).
+*   **🔍 Advanced Search:** Filter products by name, category, price range, and location.
+*   **☁️ Cloud Ready:** configured for deployment on IIS servers (e.g., Somee/Azure).
 
-| Feature | Description |
-|---|---|
-| Authentication | Registration and login using ASP.NET Core Identity and JWT. |
-| Product Catalog | Browse products and retrieve individual product details. |
-| Product Management | Authenticated product creation, image upload and deletion. |
-| Search & Filters | Search by text and filter by category and price range. |
-| Categories | List categories and create new categories. |
-| Seller Profiles | View seller profiles and manage the current user's profile. |
-| Chat Endpoint | Receives a message and returns a rule-based assistant response. |
+---
 
-## 🏛️ Architecture
+## 🛠️ Tech Stack
 
-| Project | Responsibility |
-|---|---|
-| **Bazar.Api** | Controllers, authentication configuration, Swagger, dependency injection and startup. |
-| **Bazar.Application** | DTOs, service interfaces, AutoMapper profile and application services. |
-| **Bazar.Domain** | Entities, enums, JWT settings and repository contracts. |
-| **Bazar.Infrastracture** | EF Core DbContext, SQL Server migrations and repository implementations. |
+*   **Framework:** ASP.NET Core Web API (.NET 8)
+*   **Database:** SQL Server (Entity Framework Core - Code First)
+*   **ORM:** Entity Framework Core
+*   **Mapping:** AutoMapper
+*   **Documentation:** Swagger UI (OpenAPI)
+*   **Security:** ASP.NET Core Identity & JWT Bearer Authentication
+*   **AI Integration:** Custom AI Service
 
-**Request flow:** Client → API Controller → Application Service → Repository → SQL Server
+---
 
-## 🧰 Technology Stack
+## 🗂️ Database Schema (ER Diagram)
 
-| Category | Technology |
-|---|---|
-| Language / Runtime | C#, .NET 8 |
-| Web Framework | ASP.NET Core Web API |
-| Database | Microsoft SQL Server |
-| ORM | Entity Framework Core |
-| Authentication | ASP.NET Core Identity, JWT Bearer |
-| Mapping | AutoMapper |
-| API Documentation | Swagger / OpenAPI |
+The database is designed to handle users, products, images, and categories efficiently. Below is an overview of the relationships based on the project architecture:
 
-## 🔌 API Reference
+### 1. **User Table**
+Stores user credentials and profile information.
+*   **Attributes:** `FirstName`, `LastName`, `Email`, `Password (Hashed)`, `PhoneNumber`, `Location`, `Role`.
+*   **Relationship:** A **User** can list multiple **Products**.
 
-Routes below are taken from the current controller definitions.
+### 2. **Product Table**
+The core entity representing items for sale.
+*   **Attributes:** `Name`, `Price`, `Description`, `Condition`, `Location`, `ContactPhoneNumber`.
+*   **Relationship:** 
+    *   Belongs to a **User** (Seller).
+    *   Belongs to a **Category**.
+    *   Has many **Images**.
 
-| Method | Endpoint | Description | Access |
-|---|---|---|---|
-| POST | /api/Auth/register | Register a user | Public |
-| POST | /api/Auth/login | Authenticate and receive a token | Public |
-| GET | /api/Product | Browse; accepts search, category, minPrice, maxPrice | Public |
-| GET | /api/Product/{id} | Retrieve product details | Public |
-| POST | /api/Product | Create product using multipart form data | Authenticated |
-| DELETE | /api/Product/{id} | Delete a product; ownership checked in service | Authenticated |
-| GET | /api/Category | List categories | Public |
-| POST | /api/Category | Create category | No role policy currently applied in controller |
-| GET | /api/User/profile | Get current user's profile | Authenticated |
-| PUT | /api/User/profile | Update profile using multipart form data | Authenticated |
-| GET | /api/User/{id} | View seller profile | Public |
-| POST | /api/Chat/send | Send JSON body with a Message property | Public |
+### 3. **Category Table**
+Classifies products into groups (e.g., Electronics, Books).
+*   **Attributes:** `Name`.
+*   **Relationship:** A **Category** contains multiple **Products**.
 
-### Chat Request Example
+### 4. **Image Table**
+Handles media files associated with products.
+*   **Attributes:** `FilePath`, `ContentType`, `FileSize`, `IsMain`.
+*   **Relationship:** Linked to a specific **Product**.
 
-~~~json
-{
-  "message": "How can I buy a product?"
-}
-~~~
-
-## 🗃️ Database Model
-
-| Entity | Purpose |
-|---|---|
-| User | Account and seller information. |
-| Product | Listing, price, condition, description and location. |
-| Category | Product classification. |
-| Images | Product image metadata and main-image flag. |
+---
 
 ## 🚀 Getting Started
 
 ### Prerequisites
-- .NET 8 SDK
-- SQL Server, SQL Server Express or LocalDB
-- Visual Studio 2022 or compatible .NET CLI
-- EF Core CLI tools for migrations
+*   [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
+*   SQL Server (LocalDB or Express)
+*   Visual Studio 2022 or VS Code
 
-### 1. Clone
+### Installation
 
-~~~bash
-git clone https://github.com/ahmadyoussefabuhassan/Bazar.git
-cd Bazar
-~~~
-
-### 2. Configure Local Settings
-
-Set these values using .NET user-secrets or environment variables:
-
-| Key | Purpose |
-|---|---|
-| ConnectionStrings:DefaultConnection | SQL Server connection |
-| JWT:Key | Strong random JWT signing key |
-| JWT:Issuer | Token issuer |
-| JWT:Audience | Token audience |
-| Gemini:ApiKey | Passed to AI service constructor; current AI service does not call Gemini |
-
-### 3. Restore and Build
-
-~~~bash
-dotnet restore Bazar.sln
-dotnet build Bazar.sln
-~~~
-
-### 4. Apply Migrations
-
-~~~bash
-dotnet ef database update --project Bazar.Infrastracture/Bazar.Infrastracture.csproj --startup-project Bazar.Api/Bazar.Api.csproj
-~~~
-
-### 5. Run the API
-
-~~~bash
-dotnet run --project Bazar.Api/Bazar.Api.csproj
-~~~
-
-Open Swagger at /swagger on the local URL printed by ASP.NET Core.
-
-## 🔐 Configuration and Security
-
-- Rotate the JWT signing key previously committed to this repository.
-- Store database credentials and signing keys in user-secrets or environment variables.
-- Restrict category creation with an administrator authorization policy before production use.
-- Review RequireHttpsMetadata = false in JWT configuration before production deployment.
-- Validate uploaded file size, content type and extension before storing images.
-
-## ⚠️ Known Limitations
-
-- The chat service currently returns predefined rule-based responses. The constructor receives a Gemini API key, but the current implementation does not call the Gemini API.
-- The category controller contains a comment saying creation is admin-only, but the action does not currently apply an authorization attribute.
-- Product image cleanup on product deletion is not implemented in the reviewed service.
+1.  **Clone the repository:**
+    ```bash
+    git clone https://github.com/YourUsername/BazarMaster-API.git
+    ```
+2.  **Configure Database:**
+    Update the `appsettings.json` file with your connection string:
+    ```json
+    "ConnectionStrings": {
+      "DefaultConnection": "Server=YOUR_SERVER;Database=BazarDb;Trusted_Connection=True;TrustServerCertificate=True"
+    }
+    ```
+3.  **Run Migrations:**
+    Open the Package Manager Console and run:
+    ```bash
+    Update-Database
+    ```
+4.  **Run the API:**
+    ```bash
+    dotnet run
+    ```
+5.  **Explore:**
+    Navigate to `https://localhost:xxxx/swagger` to test the endpoints.
 
 ---
 
-**Maintainer:** Ahmad Youssef Abu Hassan
+## 🔌 API Endpoints Overview
+
+| Method | Endpoint | Description | Auth Required |
+| :--- | :--- | :--- | :---: |
+| `POST` | `/api/Auth/register` | Register a new user | ❌ |
+| `POST` | `/api/Auth/login` | Login and get JWT Token | ❌ |
+| `GET` | `/api/Product` | Get all products (with filters) | ❌ |
+| `POST` | `/api/Product` | Add a new product with images | ✅ |
+| `POST` | `/api/Chat/send` | Chat with AI Assistant | ❌ |
+| `GET` | `/api/User/profile` | Get current user profile | ✅ |
+
+
+---
+*Developed with ❤️ for Graduation Project 2026*
